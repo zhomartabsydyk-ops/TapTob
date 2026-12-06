@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TabTop</title>
+<style>
+:root{--accent:#0a84ff;--dock-size:56px;--isz:64px;--r:12px;--blur:22px;--glass:.22;--win:#f6f6f8;--ink:#1c1c1e;--ink2:#6b6b72;--line:rgba(0,0,0,.1);--wall:linear-gradient(160deg,#1d2b64,#7b4397 55%,#f8a07a);--spring:cubic-bezier(.2,.9,.3,1.15);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--win:#2a2a2e;--ink:#f2f2f5;--ink2:#a0a0aa;--line:rgba(255,255,255,.12)}}
+:root[data-theme=dark]{--win:#2a2a2e;--ink:#f2f2f5;--ink2:#a0a0aa;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;font-family:-apple-system,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#111;color:var(--ink)}
+body.noanim *{transition:none!important;animation:none!important}
+#desk{position:fixed;inset:0;background:var(--wall);background-size:cover;transition:background .6s}
+#icons{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:14px;bottom:110px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,calc(var(--isz) + 34px));grid-auto-columns:calc(var(--isz) + 28px);justify-content:end;align-content:start;z-index:10}
+.di{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:5px;color:#fff;font-size:12px;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.6);padding:4px;border-radius:10px}
+.di:hover,.di:focus-visible{background:rgba(255,255,255,.18);outline:none}
+.di .ic{width:var(--isz);height:var(--isz);font-size:calc(var(--isz)*.52)}
+.di span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.nolabels .di span{display:none}
+.ic{display:grid;place-items:center;background:var(--c);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+body[data-shape=round] .ic{border-radius:50%}
+body[data-shape=squircle] .ic{border-radius:24%}
+body[data-shape=square] .ic{border-radius:6px}
+#dock{position:fixed;display:flex;gap:10px;padding:8px 10px;border-radius:22px;background:rgba(255,255,255,var(--glass));backdrop-filter:blur(var(--blur)) saturate(1.6);border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:800}
+#dock.bottom{left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);align-items:flex-end}
+#dock.left{left:10px;top:50%;transform:translateY(-50%);flex-direction:column}
+#dock.right{right:10px;top:50%;transform:translateY(-50%);flex-direction:column;align-items:flex-end}
+.app{width:var(--dock-size);height:var(--dock-size);border:0;padding:0;background:none;cursor:pointer;font-size:calc(var(--dock-size)*.5);position:relative;transition:transform .12s ease-out;transform-origin:bottom center;flex:none}
+#dock.left .app{transform-origin:left center}#dock.right .app{transform-origin:right center}
+.app:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.app.run::after{content:"";position:absolute;bottom:-7px;left:50%;margin-left:-2px;width:4px;height:4px;border-radius:50%;background:#fff}
+#dock.left .app.run::after{bottom:auto;left:-7px;top:50%;margin:-2px 0 0}#dock.right .app.run::after{bottom:auto;left:auto;right:-7px;top:50%;margin:-2px 0 0}
+.app.jump{animation:jump .6s var(--spring)}
+@keyframes jump{0%{translate:0 0}35%{translate:0 -22px}65%{translate:0 0}82%{translate:0 -8px}100%{translate:0 0}}
+.win{position:fixed;width:min(580px,92vw);background:var(--win);border-radius:var(--r);box-shadow:0 22px 60px rgba(0,0,0,.4);border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;z-index:100;max-height:calc(100% - 130px);opacity:0;visibility:hidden;pointer-events:none;transform:scale(.88) translateY(26px);transform-origin:50% 100%;transition:opacity .22s ease,transform .38s var(--spring),visibility .22s}
+.win.open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.win.wide{width:min(760px,94vw)}
+.tb{height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;cursor:grab;touch-action:none;user-select:none;border-bottom:1px solid var(--line);flex:none}
+.tb i{width:12px;height:12px;border-radius:50%;display:block}
+.tb .x{background:#ff5f57;cursor:pointer}.tb .m{background:#febc2e}.tb .z{background:#28c840}
+.tb span{flex:1;text-align:center;font-size:13px;font-weight:600;margin-right:44px}
+.body{padding:16px;overflow:auto;flex:1}
+.set{display:flex;min-height:340px}
+.side{width:160px;border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:2px;flex:none}
+.side button{background:none;border:0;color:var(--ink);text-align:left;padding:8px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+.side button[aria-pressed=true]{background:var(--accent);color:#fff}
+.panel{flex:1;padding:6px 16px;overflow:auto;min-width:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border:0}
+.sw{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.sw button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;background:var(--c);padding:0}
+.sw button[aria-pressed=true]{border-color:var(--ink);outline:2px solid var(--win);outline-offset:-4px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:none;border:0;color:var(--ink);padding:6px 10px;font-size:13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.wp{width:44px!important;height:30px;border-radius:6px!important;background:var(--w)!important}
+input[type=range]{accent-color:var(--accent);width:150px}
+input[type=text],input[type=url]{background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:7px 10px;font:inherit;font-size:14px;min-width:0}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent)}
+.tog{width:42px;height:24px;border-radius:12px;border:0;background:var(--line);position:relative;cursor:pointer;transition:background .2s;flex:none}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .25s var(--spring)}
+.tog[aria-pressed=true]{background:var(--accent)}.tog[aria-pressed=true]::after{transform:translateX(18px)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}
+.btn.g{background:none;color:var(--ink);border:1px solid var(--line)}
+textarea{width:100%;height:120px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:12px ui-monospace,Menlo,monospace;padding:8px;resize:vertical}
+.form{display:grid;gap:10px;padding:12px 0}
+.li{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px}.li .ic{width:34px;height:34px;font-size:18px;border-radius:9px;flex:none}.li div{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+small{color:var(--ink2)}
+.start{text-align:center;padding:26px 8px 18px}
+.logo{font-size:44px;font-weight:700;letter-spacing:-1px;margin:6px 0 4px}
+.sb{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:26px;padding:4px 6px 4px 16px;margin:18px auto 12px;max-width:440px;box-shadow:0 2px 10px rgba(0,0,0,.1);transition:box-shadow .2s}
+.sb:focus-within{box-shadow:0 4px 18px rgba(0,0,0,.22)}
+.sb input{flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-size:16px;padding:8px 0;min-width:0}
+.tiles{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.tile{background:none;border:0;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;width:72px}
+.tile .ic{width:48px;height:48px;font-size:24px;border-radius:50%}
+.file{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:8px;font-size:14px}.file:hover{background:var(--line)}
+#cm{position:fixed;display:none;z-index:1000;min-width:180px;padding:6px;border-radius:12px;background:var(--win);border:1px solid var(--line);box-shadow:0 12px 36px rgba(0,0,0,.35)}
+#cm button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:8px 10px;border-radius:7px;font-size:14px;cursor:pointer}
+#cm button:hover,#cm button:focus-visible{background:var(--accent);color:#fff;outline:none}
+</style>
+</head>
+<body data-shape="squircle">
+<div id="desk"></div>
+<div id="icons"></div>
+<nav id="dock" class="bottom" aria-label="Док"></nav>
+<div id="cm" role="menu"></div>
+
+<section class="win wide" id="w-settings" style="left:6vw;top:56px"><div class="tb"><i class="x" data-close></i><i class="m"></i><i class="z"></i><span>Настройки TabTop</span></div>
+<div class="set"><div class="side" id="side"></div><div class="panel" id="panel"></div></div></section>
+
+<section class="win" id="w-browser" style="left:18vw;top:70px"><div class="tb"><i class="x" data-close></i><i class="m"></i><i class="z"></i><span>Поиск</span></div><div class="body">
+<div class="start"><div id="hello" style="color:var(--ink2);font-size:14px"></div><div class="logo" id="logo">TabTop</div>
+<form class="sb" id="sf"><span aria-hidden="true">🔍</span><input id="q" type="text" placeholder="Поиск или адрес сайта" aria-label="Поиск" autocomplete="off"><button class="btn" type="submit">Найти</button></form>
+<small id="eng"></small><div class="tiles" id="tiles"></div></div></div></section>
+
+<section class="win" id="w-files" style="left:26vw;top:120px"><div class="tb"><i class="x" data-close></i><i class="m"></i><i class="z"></i><span>Файлы</span></div><div class="body">
+<div class="file">📁 Документы</div><div class="file">📁 Загрузки</div><div class="file">🖼 Скриншот.png</div><div class="file">📄 План.txt</div></div></section>
+
+<section class="win" id="w-notes" style="left:12vw;top:150px"><div class="tb"><i class="x" data-close></i><i class="m"></i><i class="z"></i><span>Заметки</span></div><div class="body"><textarea style="height:200px" aria-label="Заметка">Окна двигаются за заголовок. Свои приложения добавляются в «Настройки → Приложения».</textarea></div></section>
+
+<script>
+var BUILT=[{id:'browser',n:'Поиск',i:'🌐',c:'#3b9cff'},{id:'files',n:'Файлы',i:'📁',c:'#5ac8fa'},{id:'notes',n:'Заметки',i:'📝',c:'#f5c542'},{id:'settings',n:'Настройки',i:'⚙️',c:'#8e8e93'}];
+var ACC=['#0a84ff','#30d158','#ff9f0a','#ff375f','#bf5af2'];
+var WALLS=[['Закат','linear-gradient(160deg,#1d2b64,#7b4397 55%,#f8a07a)'],['Океан','linear-gradient(160deg,#0f2027,#2c5364 60%,#4ca1af)'],['Лес','linear-gradient(160deg,#134e5e,#71b280)'],['Графит','linear-gradient(160deg,#232526,#414345)']];
+var ENG={google:['Google','https://www.google.com/search?q='],ddg:['DuckDuckGo','https://duckduckgo.com/?q='],bing:['Bing','https://www.bing.com/search?q='],yandex:['Яндекс','https://yandex.ru/search/?text=']};
+var DEF={accent:ACC[0],wall:0,theme:'auto',pos:'bottom',shape:'squircle',size:56,bar:'clear',radius:12,blur:22,glass:22,mag:true,anim:true,clock24:true,labels:true,isize:64,engine:'google',hello:'',apps:[]};
+var SCHEMA={
+'Внешний вид':[['accent','Акцентный цвет','swatch',ACC],['theme','Тема','seg',[['auto','Авто'],['light','Светлая'],['dark','Тёмная']]],['wall','Обои','wall'],['radius','Скругление окон','range',[4,28]],['blur','Размытие стекла','range',[0,40]],['glass','Прозрачность стекла','range',[5,60]]],
+'Док':[['pos','Положение','seg',[['bottom','Снизу'],['left','Слева'],['right','Справа']]],['shape','Форма иконок','seg',[['squircle','Скругл.'],['round','Круг'],['square','Квадрат']]],['size','Размер иконок','range',[40,84]],['mag','Увеличение при наведении','tog']],
+'Рабочий стол':[['labels','Подписи иконок','tog'],['isize','Размер иконок стола','range',[44,100]],['anim','Плавные анимации','tog']],
+'Поиск':[['engine','Поисковик','seg',Object.keys(ENG).map(function(k){return[k,ENG[k][0]]})],['hello','Имя на стартовой','text']],
+'Приложения':null};
+var cfg=JSON.parse(JSON.stringify(DEF)),sect='Внешний вид';
+try{var s=localStorage.getItem('tabtop2');if(s)Object.assign(cfg,JSON.parse(s))}catch(e){}
+function isPath(x){return /^([a-zA-Z]:\\|\\\\)/.test((x||'').trim())}
+function openUrl(u){if(window.tabtop)window.tabtop.openUrl(u);else window.open(u,'_blank','noopener')}
+var R=document.documentElement,$=function(i){return document.getElementById(i)};
+function save(){try{localStorage.setItem('tabtop2',JSON.stringify(cfg))}catch(e){}}
+function el(t,p,txt){var e=document.createElement(t);if(p)Object.assign(e,p);if(txt!=null)e.textContent=txt;return e}
+function fixUrl(u){u=u.trim();if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;try{var x=new URL(u);return/^https?:$/.test(x.protocol)?x.href:''}catch(e){return''}}
+function mkIc(a,cls){var b=el('span',{className:'ic '+(cls||'')},a.i);b.style.setProperty('--c',a.c);return b}
+function apply(){
+ var s=R.style;s.setProperty('--accent',cfg.accent);s.setProperty('--dock-size',cfg.size+'px');s.setProperty('--isz',cfg.isize+'px');s.setProperty('--r',cfg.radius+'px');s.setProperty('--blur',cfg.blur+'px');s.setProperty('--glass',cfg.glass/100);s.setProperty('--wall',WALLS[cfg.wall][1]);
+ if(cfg.theme==='auto')R.removeAttribute('data-theme');else R.setAttribute('data-theme',cfg.theme);
+ $('dock').className=cfg.pos;document.body.dataset.shape=cfg.shape;
+ document.body.classList.toggle('noanim',!cfg.anim);document.body.classList.toggle('nolabels',!cfg.labels);
+ $('hello').textContent=cfg.hello?'Привет, '+cfg.hello:'';$('eng').textContent='Поиск через '+ENG[cfg.engine][0];
+ build()}
+var run={};
+function build(){
+ var d=$('dock'),ic=$('icons'),t=$('tiles');d.innerHTML='';ic.innerHTML='';t.innerHTML='';
+ var all=BUILT.map(function(a){return Object.assign({dock:true,b:1},a)}).concat(cfg.apps);
+ all.forEach(function(a){
+  if(a.dock){var b=el('button',{className:'app',title:a.n});b.id='d-'+a.id;b.setAttribute('aria-label',a.n);b.style.setProperty('--c',a.c);b.appendChild(el('span',{className:'ic',style:''},a.i));b.firstChild.style.cssText='width:100%;height:100%;font-size:inherit;background:'+a.c;
+   if(run[a.id])b.classList.add('run');b.onclick=function(){launch(a,b)};b.oncontextmenu=function(e){menu(e,a)};d.appendChild(b)}
+  if(a.desk&&!a.b){var x=el('button',{className:'di'});x.appendChild(mkIc(a));x.appendChild(el('span',null,a.n));x.onclick=function(){launch(a)};x.oncontextmenu=function(e){menu(e,a)};ic.appendChild(x)}
+  if(!a.b){var tl=el('button',{className:'tile'});tl.appendChild(mkIc(a));tl.appendChild(el('span',null,a.n));tl.onclick=function(){launch(a)};t.appendChild(tl)}});
+ if(!cfg.apps.length)t.appendChild(el('small',null,'Свои сайты появятся здесь: Настройки → Приложения'))}
+function launch(a,b){
+ if(b&&cfg.anim){b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump')}
+ if(a.b)toggle(a.id);else if(isPath(a.u)){if(window.tabtop)window.tabtop.openPath(a.u)}else{var u=fixUrl(a.u);if(u)openUrl(u)}}
+var z=100;
+function toggle(id,force){var w=$('w-'+id),open=force!=null?force:!w.classList.contains('open');w.classList.toggle('open',open);run[id]=open;var d=$('d-'+id);if(d)d.classList.toggle('run',open);if(open)w.style.zIndex=++z}
+document.querySelectorAll('.win').forEach(function(w){
+ var id=w.id.slice(2),tb=w.querySelector('.tb');
+ w.addEventListener('pointerdown',function(){w.style.zIndex=++z});
+ w.querySelector('[data-close]').onclick=function(){toggle(id,false)};
+ tb.addEventListener('pointerdown',function(e){if(e.target.tagName==='I')return;
+  var r=w.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;tb.setPointerCapture(e.pointerId);tb.style.cursor='grabbing';
+  function mv(ev){w.style.left=Math.max(0,Math.min(innerWidth-80,ev.clientX-dx))+'px';w.style.top=Math.max(0,Math.min(innerHeight-60,ev.clientY-dy))+'px'}
+  function up(){tb.style.cursor='';tb.removeEventListener('pointermove',mv);tb.removeEventListener('pointerup',up)}
+  tb.addEventListener('pointermove',mv);tb.addEventListener('pointerup',up)})});
+var dock=$('dock');
+dock.addEventListener('pointermove',function(e){if(!cfg.mag||e.pointerType==='touch')return;var h=cfg.pos==='bottom';
+ dock.querySelectorAll('.app').forEach(function(a){var r=a.getBoundingClientRect(),c=h?r.left+r.width/2:r.top+r.height/2,d=Math.abs((h?e.clientX:e.clientY)-c);a.style.transform='scale('+(1+.7*Math.max(0,1-d/120))+')'})});
+dock.addEventListener('pointerleave',function(){dock.querySelectorAll('.app').forEach(function(a){a.style.transform=''})});
+function ctl(f,box){var k=f[0],t=f[2],o=f[3],row=el('div',{className:'row'});row.appendChild(el('span',null,f[1]));var c;
+ if(t==='seg'){c=el('div',{className:'seg'});o.forEach(function(x){var b=el('button',null,x[1]);b.setAttribute('aria-pressed',cfg[k]===x[0]);b.onclick=function(){cfg[k]=x[0];save();apply();panel()};c.appendChild(b)})}
+ else if(t==='swatch'){c=el('div',{className:'sw'});o.forEach(function(x){var b=el('button');b.style.setProperty('--c',x);b.setAttribute('aria-label','Цвет '+x);b.setAttribute('aria-pressed',cfg[k]===x);b.onclick=function(){cfg[k]=x;save();apply();panel()};c.appendChild(b)})}
+ else if(t==='wall'){c=el('div',{className:'sw'});WALLS.forEach(function(x,i){var b=el('button',{className:'wp',title:x[0]});b.style.setProperty('--w',x[1]);b.setAttribute('aria-label','Обои: '+x[0]);b.setAttribute('aria-pressed',cfg.wall===i);b.onclick=function(){cfg.wall=i;save();apply();panel()};c.appendChild(b)})}
+ else if(t==='range'){c=el('input',{type:'range',min:o[0],max:o[1],value:cfg[k]});c.setAttribute('aria-label',f[1]);c.oninput=function(){cfg[k]=+c.value;save();apply()}}
+ else if(t==='tog'){c=el('button',{className:'tog'});c.setAttribute('role','switch');c.setAttribute('aria-label',f[1]);c.setAttribute('aria-pressed',!!cfg[k]);c.onclick=function(){cfg[k]=!cfg[k];save();apply();panel()}}
+ else{c=el('input',{type:'text',value:cfg[k]});c.setAttribute('aria-label',f[1]);c.oninput=function(){cfg[k]=c.value;save();apply()}}
+ row.appendChild(c);box.appendChild(row)}
+var nc='#ff375f';
+function appsPanel(p){
+ var f=el('div',{className:'form'}),n=el('input',{type:'text',placeholder:'Название (например, YouTube)'}),u=el('input',{type:'text',placeholder:'Адрес сайта или путь к программе (C:\\...\\app.exe)'}),i=el('input',{type:'text',placeholder:'Иконка: эмодзи',maxLength:4});
+ n.setAttribute('aria-label','Название');u.setAttribute('aria-label','Адрес');i.setAttribute('aria-label','Эмодзи');
+ var sw=el('div',{className:'sw'}),pick=ACC.concat(['#ff453a','#64d2ff']);pick.forEach(function(c){var b=el('button');b.style.setProperty('--c',c);b.setAttribute('aria-label','Цвет '+c);b.setAttribute('aria-pressed',nc===c);b.onclick=function(){nc=c;sw.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)})};sw.appendChild(b)});
+ var dk=true,ds=true,m=el('small',null,'');
+ function chk(txt,get,set){var r=el('div',{className:'row'});r.appendChild(el('span',null,txt));var t=el('button',{className:'tog'});t.setAttribute('role','switch');t.setAttribute('aria-label',txt);t.setAttribute('aria-pressed',get());t.onclick=function(){set();t.setAttribute('aria-pressed',get())};r.appendChild(t);return r}
+ var add=el('button',{className:'btn'},'Добавить');
+ add.onclick=function(){var url=isPath(u.value)?u.value.trim():fixUrl(u.value);if(!n.value.trim()||!url){m.textContent='Укажите название и корректный адрес сайта';return}
+  cfg.apps.push({id:'a'+Date.now(),n:n.value.trim(),u:url,i:i.value.trim()||'🔗',c:nc,dock:dk,desk:ds});save();apply();panel()};
+ f.append(n,u,i,sw,chk('Показать в доке',function(){return dk},function(){dk=!dk}),chk('Показать на рабочем столе',function(){return ds},function(){ds=!ds}),add,m);p.appendChild(f);
+ cfg.apps.forEach(function(a){var r=el('div',{className:'li'});r.appendChild(mkIc(a));var d=el('div',null,a.n+'  ');d.appendChild(el('small',null,a.u));r.appendChild(d);[['dock','Док'],['desk','Стол']].forEach(function(t){var q=el('button',{className:'btn g'},(a[t[0]]?'✓ ':'')+t[1]);q.setAttribute('aria-pressed',!!a[t[0]]);q.onclick=function(){a[t[0]]=!a[t[0]];save();apply();panel()};r.appendChild(q)});var x=el('button',{className:'btn g'},'Удалить');x.onclick=function(){cfg.apps=cfg.apps.filter(function(y){return y!==a});save();apply();panel()};r.appendChild(x);p.appendChild(r)})}
+function panel(){
+ var sd=$('side'),p=$('panel');sd.innerHTML='';p.innerHTML='';
+ Object.keys(SCHEMA).concat(['Конфиг']).forEach(function(k){var b=el('button',null,k);b.setAttribute('aria-pressed',k===sect);b.onclick=function(){sect=k;panel()};sd.appendChild(b)});
+ if(sect==='Приложения')appsPanel(p);
+ else if(sect==='Конфиг'){var ta=el('textarea',{spellcheck:false,value:JSON.stringify(cfg,null,2)});ta.setAttribute('aria-label','Конфиг JSON');
+  var ok=el('button',{className:'btn'},'Применить'),cp=el('button',{className:'btn g'},'Копировать'),rs=el('button',{className:'btn g'},'Сбросить');
+  ok.onclick=function(){try{cfg=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(ta.value));save();apply();panel()}catch(e){ta.style.borderColor='#ff453a'}};
+  cp.onclick=function(){ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){}};
+  rs.onclick=function(){cfg=JSON.parse(JSON.stringify(DEF));save();apply();panel()};
+  p.append(el('small',null,'Весь вид и все приложения в одном JSON: скопируйте, чтобы передать или сохранить'),ta,el('div',{className:'row'}),ok,' ',cp,' ',rs)}
+ else SCHEMA[sect].forEach(function(f){ctl(f,p)})}
+function menu(e,a){if(a.b)return;e.preventDefault();var m=$('cm');m.innerHTML='';[[a.dock?'Убрать из дока':'Закрепить в доке',function(){a.dock=!a.dock}],[a.desk?'Убрать со стола':'Добавить на стол',function(){a.desk=!a.desk}],['Удалить',function(){cfg.apps=cfg.apps.filter(function(y){return y!==a})}]].forEach(function(o){var b=el('button',null,o[0]);b.onclick=function(){o[1]();save();apply();panel();m.style.display='none'};m.appendChild(b)});m.style.display='block';m.style.left=Math.min(e.clientX,innerWidth-190)+'px';m.style.top=Math.min(e.clientY,innerHeight-140)+'px'}
+document.addEventListener('pointerdown',function(e){if(!e.target.closest('#cm'))$('cm').style.display='none'});
+$('sf').onsubmit=function(e){e.preventDefault();var q=$('q').value.trim();if(!q)return;
+ var u=/^(https?:\/\/)?[^\s\/]+\.[a-zа-я]{2,}(\/\S*)?$/i.test(q)?fixUrl(q):ENG[cfg.engine][1]+encodeURIComponent(q);if(u)openUrl(u)};
+apply();panel();toggle('settings',true);
+</script>
+</body>
+</html>
