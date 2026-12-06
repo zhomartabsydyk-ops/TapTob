@@ -1,0 +1,22 @@
+{
+  "name": "tabtop",
+  "version": "0.1.0",
+  "description": "TabTop: лаунчер, который превращает планшет в ноутбук",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "windowed": "electron . --windowed",
+    "build": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.tabtop.launcher",
+    "productName": "TabTop",
+    "files": ["main.js", "preload.js", "renderer/**"],
+    "win": { "target": "nsis" }
+  }
+}
